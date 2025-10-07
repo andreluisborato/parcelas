@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Parcelas</title>
+    <!-- Incluindo Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Definindo a fonte Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        /* Tema Neon */
+        :root {
+            --neon-color: #00FFFF; /* Ciano elétrico */
+            --bg-color: #0d1117; /* Azul marinho escuro */
+            --card-bg: #161b22; /* Fundo do card */
+            --text-color: #e6e6e6; /* Cor do texto claro */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.5s ease;
+        }
+        
+        /* Efeito de brilho neon no container */
+        .neon-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--neon-color);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5), 0 0 20px rgba(0, 255, 255, 0.2);
+        }
+
+        /* Estilo dos Inputs */
+        .neon-input {
+            background-color: #1f2730;
+            border: 2px solid #30363d;
+            color: var(--text-color);
+            transition: all 0.2s;
+        }
+
+        .neon-input:focus {
+            border-color: var(--neon-color);
+            box-shadow: 0 0 5px rgba(0, 255, 255, 0.7);
+        }
+
+        /* Estilo do Botão Principal (Neon Glow) */
+        .neon-button {
+            background-color: var(--neon-color);
+            color: var(--bg-color);
+            text-shadow: 0 0 5px var(--bg-color);
+            box-shadow: 0 0 10px var(--neon-color), 0 0 20px rgba(0, 255, 255, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .neon-button:hover {
+            background-color: #00e0e0;
+            box-shadow: 0 0 15px var(--neon-color), 0 0 30px rgba(0, 255, 255, 0.8);
+            transform: scale(1.02);
+        }
+
+        /* Estilos para a animação de transição */
+        .fade-out {
+            opacity: 0;
+            height: 0;
+            overflow: hidden;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin: 0 !important;
+            transition: opacity 0.5s ease, height 0.5s ease, margin 0.5s ease;
+        }
+        .fade-in {
+            opacity: 1;
+            height: auto;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg rounded-xl neon-card p-6 sm:p-8">
+        <h1 class="text-3xl font-bold text-center mb-6" style="color: var(--neon-color); text-shadow: 0 0 5px var(--neon-color);">
+            CALCULADORA FINANCEIRA
+        </h1>
+        <p class="text-center text-sm text-gray-400 mb-8">
+            Simulador Tabela Price - Insira os dados abaixo
+        </p>
+
+        <!-- Seção de Entrada de Dados -->
+        <div id="input-section" class="space-y-4 fade-in">
+            <!-- 1 - Valor Principal -->
+            <div>
+                <label for="valor" class="block text-sm font-medium mb-1">1. Valor do Produto (R$)</label>
+                <input type="number" id="valor" value="1000" min="0" step="0.01"
+                       class="w-full p-3 rounded-lg neon-input"
+                       placeholder="Ex: 1000.00">
+            </div>
+
+            <!-- 2 - Parcelas -->
+            <div>
+                <label for="parcelas" class="block text-sm font-medium mb-1">2. Número de Parcelas</label>
+                <input type="number" id="parcelas" value="12" min="1" step="1"
+                       class="w-full p-3 rounded-lg neon-input"
+                       placeholder="Ex: 12">
+            </div>
+
+            <!-- 3 - Juros (Taxa Mensal) -->
+            <div>
+                <label for="juros" class="block text-sm font-medium mb-1">3. Juros Mensal (%)</label>
+                <input type="number" id="juros" value="1.5" min="0" step="0.01"
+                       class="w-full p-3 rounded-lg neon-input"
+                       placeholder="Ex: 1.5">
+            </div>
+
+            <!-- 4 - Desconto (sobre o Valor Principal) -->
+            <div>
+                <label for="desconto" class="block text-sm font-medium mb-1">4. Desconto Inicial (%)</label>
+                <input type="number" id="desconto" value="0" min="0" max="100" step="0.01"
+                       class="w-full p-3 rounded-lg neon-input"
+                       placeholder="Ex: 10">
+            </div>
+
+            <!-- Botão de Cálculo -->
+            <button onclick="calcular()"
+                    class="w-full font-semibold py-3 rounded-lg neon-button mt-6">
+                CALCULAR PARCELAS
+            </button>
+        </div>
+
+        <!-- Seção de Resultados (Inicialmente Oculta) -->
+        <div id="result-section" class="mt-8 pt-6 border-t border-gray-700 hidden opacity-0">
+            <h2 class="text-2xl font-bold text-center mb-4" style="color: var(--neon-color);">
+                DADOS DO FINANCIAMENTO
+            </h2>
+
+            <!-- Valor Financiado (após desconto) -->
+            <div class="flex justify-between items-center py-2 border-b border-gray-700">
+                <span class="text-sm text-gray-400">Valor a ser Financiado:</span>
+                <span id="valor-financiado" class="text-base font-semibold text-gray-200"></span>
+            </div>
+
+            <!-- Valor da Parcela -->
+            <div class="flex justify-between items-center py-3 border-b border-gray-600">
+                <span class="text-lg font-medium">Parcela Fixa Mensal:</span>
+                <span id="valor-parcela" class="text-2xl font-bold" style="color: var(--neon-color);"></span>
+            </div>
+
+            <!-- Juros Total -->
+            <div class="flex justify-between items-center py-2 border-b border-gray-700">
+                <span class="text-sm text-gray-400">Juros Total (no período):</span>
+                <span id="juros-total" class="text-base font-semibold text-gray-200"></span>
+            </div>
+
+            <!-- Valor Total Pago -->
+            <div class="flex justify-between items-center py-3">
+                <span class="text-lg font-medium">Valor Total Pago:</span>
+                <span id="valor-total" class="text-xl font-bold text-green-400"></span>
+            </div>
+
+            <p id="mensagem-erro" class="text-center text-red-500 text-sm mt-6 hidden">
+                Preencha todos os campos com valores válidos e positivos.
+            </p>
+            
+            <!-- Botão de Recálculo -->
+            <button onclick="voltar()"
+                    class="w-full bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2 rounded-lg transition duration-200 mt-6">
+                &lt; Recalcular
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Função utilitária para formatar valores como moeda (Real Brasileiro)
+        const formatarMoeda = (valor) => {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        };
+
+        // Implementação do cálculo da Tabela Price (Sistema de Amortização Francês)
+        function calcularParcelas(valor, parcelas, jurosMensal, descontoPercentual) {
+            // 1. Converte percentuais para decimais
+            const descontoDecimal = descontoPercentual / 100;
+            const jurosDecimal = jurosMensal / 100;
+
+            // 2. Aplica o Desconto para obter o valor principal a ser financiado
+            const valorFinanciado = valor * (1 - descontoDecimal);
+
+            let parcela, valorTotal, jurosTotal;
+
+            if (jurosDecimal > 0) {
+                // Cálculo da Parcela Fixa (Tabela Price)
+                // Formula: Principal * [ i * (1 + i)^n / ((1 + i)^n - 1) ]
+                const i_elevado_n = Math.pow(1 + jurosDecimal, parcelas);
+                const fator_multiplicador = (jurosDecimal * i_elevado_n) / (i_elevado_n - 1);
+                
+                parcela = valorFinanciado * fator_multiplicador;
+                valorTotal = parcela * parcelas;
+                jurosTotal = valorTotal - valorFinanciado;
+            } else {
+                // Sem Juros (Juros = 0%)
+                parcela = valorFinanciado / parcelas;
+                valorTotal = valorFinanciado;
+                jurosTotal = 0;
+            }
+
+            return {
+                parcela: parcela,
+                valorTotal: valorTotal,
+                jurosTotal: jurosTotal,
+                valorFinanciado: valorFinanciado
+            };
+        }
+
+        // Função principal para calcular e trocar de tela
+        function calcular() {
+            const valorInput = document.getElementById('valor');
+            const parcelasInput = document.getElementById('parcelas');
+            const jurosInput = document.getElementById('juros');
+            const descontoInput = document.getElementById('desconto');
+
+            const inputSection = document.getElementById('input-section');
+            const resultSection = document.getElementById('result-section');
+            const erroP = document.getElementById('mensagem-erro');
+
+            // Converte e valida os inputs
+            const valor = parseFloat(valorInput.value);
+            const parcelas = parseInt(parcelasInput.value);
+            const juros = parseFloat(jurosInput.value);
+            const desconto = parseFloat(descontoInput.value);
+
+            // Validação simples
+            if (isNaN(valor) || isNaN(parcelas) || isNaN(juros) || isNaN(desconto) ||
+                valor < 0 || parcelas <= 0 || juros < 0 || desconto < 0 || desconto > 100) {
+                
+                // Exibe erro na tela de resultados (se for o caso) ou na tela atual (se for o primeiro cálculo)
+                erroP.classList.remove('hidden');
+                
+                // Se a seção de resultado estiver visível e houver erro, esconde ela
+                if (!inputSection.classList.contains('hidden')) {
+                     // Se for na tela de input, só mostra o erro
+                } else {
+                     // Se estiver na tela de resultado, volta para input
+                    voltar(); 
+                }
+                return;
+            }
+
+            // Oculta a mensagem de erro
+            erroP.classList.add('hidden');
+
+            // Executa o cálculo
+            const resultados = calcularParcelas(valor, parcelas, juros, desconto);
+
+            // Atualiza o DOM com os resultados formatados
+            document.getElementById('valor-financiado').textContent = formatarMoeda(resultados.valorFinanciado);
+            document.getElementById('valor-parcela').textContent = formatarMoeda(resultados.parcela);
+            document.getElementById('juros-total').textContent = formatarMoeda(resultados.jurosTotal);
+            document.getElementById('valor-total').textContent = formatarMoeda(resultados.valorTotal);
+
+            // Transição de telas: Input -> Resultado
+
+            // 1. Inicia o fade-out da seção de input
+            inputSection.classList.add('fade-out');
+
+            setTimeout(() => {
+                // 2. Esconde a seção de input
+                inputSection.classList.add('hidden');
+                inputSection.classList.remove('fade-out');
+
+                // 3. Exibe a seção de resultados e inicia o fade-in
+                resultSection.classList.remove('hidden');
+                setTimeout(() => {
+                    resultSection.classList.add('fade-in');
+                    resultSection.classList.remove('opacity-0');
+                }, 10); // Pequeno delay para garantir a transição
+            }, 500); // 500ms é a duração da transição CSS
+        }
+
+        // Função para voltar para a tela de input
+        function voltar() {
+            const inputSection = document.getElementById('input-section');
+            const resultSection = document.getElementById('result-section');
+            const erroP = document.getElementById('mensagem-erro');
+            
+            erroP.classList.add('hidden');
+
+            // 1. Inicia o fade-out da seção de resultados
+            resultSection.classList.add('fade-out');
+
+            setTimeout(() => {
+                // 2. Esconde a seção de resultados
+                resultSection.classList.add('hidden');
+                resultSection.classList.add('opacity-0');
+                resultSection.classList.remove('fade-out');
+
+                // 3. Exibe a seção de input e inicia o fade-in
+                inputSection.classList.remove('hidden');
+                inputSection.classList.add('fade-in');
+            }, 500);
+        }
+
+
+        // Adiciona um listener para recalcular ao pressionar Enter em qualquer campo
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calcular();
+                }
+            });
+        });
+
+        // Executa o cálculo inicial ao carregar a página e esconde o resultado para evitar flash
+        window.onload = () => {
+             // Esconde a seção de input ao carregar para mostrar apenas o formulário
+            document.getElementById('result-section').classList.add('hidden');
+            document.getElementById('result-section').classList.add('opacity-0');
+        };
+    </script>
+</body>
+</html>
+
